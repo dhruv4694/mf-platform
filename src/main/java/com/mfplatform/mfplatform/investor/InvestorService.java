@@ -91,7 +91,7 @@ public class InvestorService {
                 Investor.builder()
                         .name(name)
                         .email(email)
-                        .panNumber(panNumber)
+                        .panNumber(panNumber.trim().toUpperCase(java.util.Locale.ROOT))
                         .distributorId(distributorId)
                         .createdAt(Instant.now())
                         .build()
