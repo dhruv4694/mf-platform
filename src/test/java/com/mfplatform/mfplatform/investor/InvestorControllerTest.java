@@ -5,6 +5,7 @@ import com.mfplatform.mfplatform.auth.AuthService;
 import com.mfplatform.mfplatform.common.Role;
 import com.mfplatform.mfplatform.investor.dto.InvestorDtos.*;
 import com.mfplatform.mfplatform.security.ActorContext;
+import com.mfplatform.mfplatform.security.AuthRateLimiter;
 import com.mfplatform.mfplatform.security.JwtAuthFilter;
 import com.mfplatform.mfplatform.security.SecurityConfig;
 import org.junit.jupiter.api.DisplayName;
@@ -58,7 +59,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * (unlike @Mock which is only in the test class).
  */
 @WebMvcTest(InvestorController.class)
-@Import({SecurityConfig.class, JwtAuthFilter.class})
+@Import({SecurityConfig.class, JwtAuthFilter.class, AuthRateLimiter.class})
 @DisplayName("InvestorController")
 class InvestorControllerTest {
 

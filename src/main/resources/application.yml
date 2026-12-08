@@ -63,6 +63,15 @@ app:
   cors:
     # comma-separated list — override via ALLOWED_ORIGINS in real deployments
     allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+  # In-memory limits on the auth endpoints — see AuthRateLimiter (single instance)
+  rate-limit:
+    login-per-ip: 5                  # per minute
+    login-failures-per-username: 10  # per 15 minutes
+    signup-per-ip: 10                # per hour, includes rejected attempts
+    signup-global: 100               # per hour, all callers together
+    max-tracked-keys: 10000          # per cache
+    # Set to X-Real-IP behind Railway's proxy; leave blank with no proxy
+    client-ip-header: ${RATE_LIMIT_CLIENT_IP_HEADER:}
 
 logging:
   level:

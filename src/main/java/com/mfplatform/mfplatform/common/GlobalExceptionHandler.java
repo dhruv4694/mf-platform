@@ -4,6 +4,7 @@ import com.mfplatform.mfplatform.distributor.DistributorNotActiveException;
 import com.mfplatform.mfplatform.distributor.DistributorNotFoundException;
 import com.mfplatform.mfplatform.folio.FolioNotFoundException;
 import com.mfplatform.mfplatform.investor.InvestorNotFoundException;
+import com.mfplatform.mfplatform.security.RateLimitExceededException;
 import com.mfplatform.mfplatform.sip.SipMandateNotFoundException;
 import com.mfplatform.mfplatform.transaction.InvalidTransactionStateException;
 import com.mfplatform.mfplatform.transaction.TransactionNotFoundException;
@@ -11,6 +12,7 @@ import com.mfplatform.mfplatform.transaction.validation.TransactionValidationExc
 import com.mfplatform.mfplatform.scheme.SchemeNotFoundException;
 import com.mfplatform.mfplatform.transaction.InsufficientUnitsException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -56,6 +58,13 @@ public class GlobalExceptionHandler {
                 .body(new ErrorResponse(ex.getMessage(), Instant.now()));
     }
 
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<ErrorResponse> handleRateLimit(RateLimitExceededException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+                .body(new ErrorResponse(ex.getMessage(), Instant.now()));
+    }
+
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorResponse> handleBadCredentials(BadCredentialsException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -98,5 +107,5 @@ public class GlobalExceptionHandler {
                 .body(new ErrorResponse(message, Instant.now()));
     }
 
-    record ErrorResponse(String message, Instant timestamp) {}
+    public record ErrorResponse(String message, Instant timestamp) {}
 }

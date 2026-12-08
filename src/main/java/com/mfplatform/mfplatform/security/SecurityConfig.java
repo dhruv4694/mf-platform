@@ -1,5 +1,6 @@
 package com.mfplatform.mfplatform.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,6 +14,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.filter.CorsFilter;
 
 import java.util.List;
 
@@ -27,8 +29,17 @@ public class SecurityConfig {
     @Value("${app.cors.allowed-origins:http://localhost:5173,http://localhost:3000}")
     private List<String> allowedOrigins;
 
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
+    private final AuthRateLimiter authRateLimiter;
+    private final ObjectMapper objectMapper;
+
+    // Blank = use the socket address. See AuthRateLimitFilter.
+    @Value("${app.rate-limit.client-ip-header:}")
+    private String clientIpHeader;
+
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter, AuthRateLimiter authRateLimiter, ObjectMapper objectMapper) {
         this.jwtAuthFilter = jwtAuthFilter;
+        this.authRateLimiter = authRateLimiter;
+        this.objectMapper = objectMapper;
     }
 
     @Bean
@@ -70,7 +81,8 @@ public class SecurityConfig {
                 ).permitAll()
                 .anyRequest().authenticated()
             )
-            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterAfter(new AuthRateLimitFilter(authRateLimiter, objectMapper, clientIpHeader), CorsFilter.class);
 
         return http.build();
     }

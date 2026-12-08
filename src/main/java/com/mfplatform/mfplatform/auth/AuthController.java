@@ -2,6 +2,7 @@ package com.mfplatform.mfplatform.auth;
 
 import com.mfplatform.mfplatform.auth.dto.AuthDtos.*;
 import com.mfplatform.mfplatform.distributor.dto.DistributorDtos.*;
+import com.mfplatform.mfplatform.security.AuthRateLimiter;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -41,8 +42,11 @@ public class AuthController {
 
     private final AuthService authService;
 
-    public AuthController(AuthService authService) {
+    private final AuthRateLimiter rateLimiter;
+
+    public AuthController(AuthService authService, AuthRateLimiter rateLimiter) {
         this.authService = authService;
+        this.rateLimiter = rateLimiter;
     }
 
     @Operation(
@@ -53,9 +57,14 @@ public class AuthController {
     )
     @ApiResponse(responseCode = "200", description = "Login successful — tokens returned")
     @ApiResponse(responseCode = "401", description = "Invalid username or password")
+    @ApiResponse(responseCode = "429", description = "Too many attempts — see Retry-After")
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.ok(authService.login(request));
+        // Per-username limit lives here, not in the filter, which can't see the body
+        rateLimiter.checkUsername(request.username());
+        LoginResponse response = authService.login(request);
+        rateLimiter.loginSucceeded(request.username());
+        return ResponseEntity.ok(response);
     }
 
     @Operation(summary = "Refresh tokens", description = "Exchange a valid refresh token for a new access + refresh token pair.")
